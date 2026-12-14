@@ -3,8 +3,12 @@
 export const FLOWER_IDS = [
   'rose', 'peony', 'tulip', 'daisy', 'lavender', 'eucalyptus',
   'ranunculus', 'cosmos', 'babysbreath', 'anemone', 'sweetpea', 'fern',
+  'lily', 'tigerlily',
 ] as const;
-export const WRAP_IDS = ['kraft', 'tissue', 'linen', 'newsprint', 'velvet', 'moon'] as const;
+export const WRAP_IDS = [
+  'kraft', 'tissue', 'linen', 'newsprint', 'velvet', 'moon',
+  'sage', 'gingham', 'foil', 'noir', 'iridescent', 'burlap',
+] as const;
 export const RIBBON_IDS = ['blush', 'cream', 'sage', 'wine', 'sky', 'gold'] as const;
 export const FONT_COUNT = 3;
 

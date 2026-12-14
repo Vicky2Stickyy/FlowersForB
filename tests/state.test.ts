@@ -55,4 +55,10 @@ describe('bouquet state', () => {
     expect(r.stems.map(s => s.f)).toEqual(['rose', 'tulip']);
     expect(r.stems[1]).toEqual(addStem(addStem(emptyBouquet(), 'rose')!, 'tulip')!.stems[1]);
   });
+
+  it('knows the lilies', () => {
+    let b = emptyBouquet();
+    b = addStem(addStem(b, 'lily')!, 'tigerlily')!;
+    expect(decode(encode(b))!.stems.map(s => s.f)).toEqual(['lily', 'tigerlily']);
+  });
 });

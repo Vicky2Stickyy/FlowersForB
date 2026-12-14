@@ -19,6 +19,9 @@ interface PetalOpts {
   base: THREE.Color;
   tip: THREE.Color;
   edge?: THREE.Color; // optional edge tint
+  stripe?: THREE.Color; // colour down the middle of the petal
+  spots?: THREE.Color;  // freckles on the inner half
+  spotSeed?: number;
   segU?: number;
   segV?: number;
 }
@@ -45,6 +48,11 @@ export function petal(o: PetalOpts): THREE.BufferGeometry {
       pos.push(x, y, z);
       c.copy(o.base).lerp(o.tip, Math.pow(v, 0.7));
       if (o.edge) c.lerp(o.edge, Math.pow(Math.abs(u), 3) * v * 0.6);
+      if (o.stripe) c.lerp(o.stripe, Math.max(0, 1 - Math.abs(u) / 0.35) * (1 - Math.pow(v, 1.5)) * 0.85);
+      if (o.spots && v > 0.12 && v < 0.62 && Math.abs(u) < 0.75) {
+        const hsh = Math.abs(Math.sin((i * 12.9898 + j * 78.233 + (o.spotSeed ?? 0) * 37.7) * 43758.5453)) % 1;
+        if (hsh > 0.8) c.lerp(o.spots, 0.85);
+      }
       const shade = 0.82 + 0.18 * (1 - Math.abs(u) * 0.5) * Math.min(1, v * 3);
       col.push(c.r * shade, c.g * shade, c.b * shade);
     }
@@ -275,8 +283,50 @@ function fern(): THREE.BufferGeometry[] {
   return parts;
 }
 
+/** Six long tepals, long stamens with rust anthers, and a three-lobed pistil. */
+function lilyLike(opts: { base: string; tip: string; edge: string; stripe: string; spots: string; anther: string; open: number; curl: number; L: number }): THREE.BufferGeometry[] {
+  const parts: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 6; k++) {
+    const inner = k % 2 === 1;
+    parts.push(place(petal({
+      L: opts.L * (inner ? 0.96 : 1), W: inner ? 0.075 : 0.062, cup: 0.55, curl: opts.curl, ruffle: inner ? 0.6 : 0.2,
+      round: 0.55, widest: 0.42, segU: 10, segV: 16, spotSeed: k,
+      base: C(opts.base), tip: C(opts.tip), edge: C(opts.edge), stripe: C(opts.stripe), spots: C(opts.spots),
+    }), k * 60 * DEG, (opts.open + (inner ? -4 : 4)) * DEG, 0.02, 0));
+  }
+  // a green throat where the tepals meet
+  const throat = colored(new THREE.CylinderGeometry(0.035, 0.012, 0.07, 10, 1, true), '#9fbf6a');
+  throat.translate(0, 0.02, 0); parts.push(throat);
+  // stamens
+  for (let k = 0; k < 6; k++) {
+    const a = (k * 60 + 30) * DEG;
+    const len = opts.L * 0.82;
+    const dir = new THREE.Vector3(Math.cos(a) * 0.32, 1, Math.sin(a) * 0.32).normalize();
+    const fil = colored(new THREE.CylinderGeometry(0.0035, 0.004, len, 4), '#e8e2b8');
+    fil.translate(0, len / 2, 0);
+    fil.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
+    parts.push(fil);
+    const anther = colored(new THREE.CapsuleGeometry(0.009, 0.035, 3, 6), opts.anther);
+    anther.rotateZ(Math.PI / 2); anther.rotateY(-a);
+    const tip = dir.clone().multiplyScalar(len);
+    anther.translate(tip.x, tip.y, tip.z); parts.push(anther);
+  }
+  // pistil
+  const pl = opts.L * 0.9;
+  const pistil = colored(new THREE.CylinderGeometry(0.005, 0.007, pl, 5), '#d9e0a8');
+  pistil.translate(0, pl / 2, 0); parts.push(pistil);
+  for (let k = 0; k < 3; k++) {
+    const g = sphere(0.011, '#b9c77a', 1);
+    g.translate(Math.cos(k * 2.094) * 0.008, pl + 0.006, Math.sin(k * 2.094) * 0.008); parts.push(g);
+  }
+  return parts;
+}
+
+const lily = () => lilyLike({ base: '#f7e9ee', tip: '#ff9cc0', edge: '#ffffff', stripe: '#d8336f', spots: '#a3184f', anther: '#8a3a1c', open: 52, curl: 0.38, L: 0.34 });
+const tigerlily = () => lilyLike({ base: '#f0a020', tip: '#ff6a1a', edge: '#ff8a2a', stripe: '#f7b02e', spots: '#3a0e08', anther: '#5a1e10', open: 64, curl: 0.95, L: 0.32 });
+
 const RECIPES: Record<string, () => THREE.BufferGeometry[]> = {
-  rose, peony, tulip, daisy, lavender, eucalyptus, ranunculus, cosmos, babysbreath, anemone, sweetpea, fern,
+  rose, peony, tulip, daisy, lavender, eucalyptus, ranunculus, cosmos, babysbreath, anemone, sweetpea, fern, lily, tigerlily,
 };
 
 /** How far each head should sit beyond the stem tip, and the stem's colour. */
@@ -293,6 +343,8 @@ export const HEAD_META: Record<string, { stem: string; size: number; leaf: boole
   anemone: { stem: '#3d5636', size: 1, leaf: false },
   sweetpea: { stem: '#64874f', size: 1, leaf: true },
   fern: { stem: '#4e7140', size: 1, leaf: false },
+  lily: { stem: '#4f7a3e', size: 0.85, leaf: true },
+  tigerlily: { stem: '#4a6f38', size: 0.85, leaf: true },
 };
 
 const cache = new Map<string, THREE.BufferGeometry>();

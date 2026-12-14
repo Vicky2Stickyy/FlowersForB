@@ -76,6 +76,66 @@ function wrapMaterial(id: string): { outer: THREE.Material; liner: THREE.Materia
         outer: new THREE.MeshPhysicalMaterial({ color: '#4b2d61', roughness: 0.9, side, sheen: 1, sheenRoughness: 0.35, sheenColor: new THREE.Color('#d6a6f0') }),
         liner: liner('#ead7ef'),
       };
+    case 'sage':
+      return {
+        outer: new THREE.MeshStandardMaterial({ color: '#9cc287', roughness: 0.9, side }),
+        liner: liner('#f4efe4'),
+      };
+    case 'gingham':
+      return {
+        outer: new THREE.MeshStandardMaterial({
+          color: '#ffffff', roughness: 0.85, side,
+          map: canvasTex(256, 256, x => {
+            x.fillStyle = '#fff5f6'; x.fillRect(0, 0, 256, 256);
+            x.fillStyle = 'rgba(232,120,150,.45)';
+            for (let i = 0; i < 256; i += 32) { x.fillRect(i, 0, 16, 256); x.fillRect(0, i, 256, 16); }
+          }, 10),
+        }),
+        liner: liner('#fff8f2'),
+      };
+    case 'foil':
+      return {
+        outer: new THREE.MeshPhysicalMaterial({
+          color: '#f0c768', metalness: 0.45, roughness: 0.3, side, clearcoat: 0.8, emissive: '#7a4e14', emissiveIntensity: 0.55,
+          bumpScale: 1.2,
+          bumpMap: canvasTex(256, 256, x => {
+            x.fillStyle = '#808080'; x.fillRect(0, 0, 256, 256);
+            for (let i = 0; i < 260; i++) {
+              x.strokeStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},.35)`;
+              const px = Math.random() * 256, py = Math.random() * 256, a = Math.random() * 6.28, l = 10 + Math.random() * 40;
+              x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke();
+            }
+          }, 3),
+        }),
+        liner: liner('#fbf1dd'),
+      };
+    case 'noir':
+      return {
+        outer: new THREE.MeshPhysicalMaterial({ color: '#141418', roughness: 0.75, side, sheen: 0.6, sheenColor: new THREE.Color('#6a6a80'), sheenRoughness: 0.5 }),
+        liner: new THREE.MeshStandardMaterial({ color: '#d9b56a', metalness: 0.8, roughness: 0.35, side }),
+      };
+    case 'iridescent':
+      return {
+        outer: new THREE.MeshPhysicalMaterial({
+          color: '#f4f0ff', roughness: 0.12, metalness: 0, side, transparent: true, opacity: 0.55,
+          iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [200, 900], clearcoat: 1, depthWrite: false,
+        }),
+        liner: new THREE.MeshPhysicalMaterial({ color: '#ffe9f6', roughness: 0.4, side, transparent: true, opacity: 0.5, iridescence: 0.8, depthWrite: false }),
+      };
+    case 'burlap':
+      return {
+        outer: new THREE.MeshStandardMaterial({
+          color: '#c2a473', roughness: 1, side,
+          map: canvasTex(256, 256, x => {
+            x.fillStyle = '#d8c09a'; x.fillRect(0, 0, 256, 256);
+            for (let i = 0; i < 256; i += 6) {
+              x.fillStyle = `rgba(120,90,50,${0.25 + Math.random() * 0.2})`; x.fillRect(i, 0, 3, 256);
+              x.fillStyle = `rgba(90,65,35,${0.2 + Math.random() * 0.2})`; x.fillRect(0, i, 256, 3);
+            }
+          }, 6),
+        }),
+        liner: liner('#efe6d6'),
+      };
     case 'moon': {
       const tex = canvasTex(512, 256, x => {
         x.fillStyle = '#1f2853'; x.fillRect(0, 0, 512, 256);
