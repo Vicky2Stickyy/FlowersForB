@@ -6,7 +6,9 @@ wrap, add a handwritten-style card — and send it to someone (B) as a link that
 opens into a special unwrapping moment. A gift-maker, not a shop.
 
 ## Goals
-- Feels dreamy: dusk gradient, drifting petals, grain, serif + handwritten type, soft sound (mutable).
+- Feels dreamy and 3D: starry night sky with live shooting stars, milky way, fireflies, mist and
+  hills for depth; serif + handwritten type; soft sound (mutable).
+- The bouquet is real 3D: spin it around freely to look at every flower.
 - Flow: Pick flowers → Arrange → Wrap (paper + ribbon) → Card → Share link.
 - Recipient opens link: bouquet unwraps, petals drift, card flips open. No install needed.
 - Garden: saved bouquets on device.
@@ -22,7 +24,10 @@ opens into a special unwrapping moment. A gift-maker, not a shop.
 3. Web app + backend storage — short links, but adds a server to run for no real gain.
 
 ## Decisions (builder's calls)
-- Vite + vanilla TypeScript, SVG flowers, no UI framework (small, fast, fully custom feel).
+- Revised after first look: the user wanted 3D + a starry night instead of flat SVG.
+- Vite + vanilla TypeScript + Three.js. Flowers built procedurally from curved petal meshes,
+  merged per type. OrbitControls for rotating, UnrealBloom for glow. HTML UI floats over the canvas.
+- Stem state is 3D placement: azimuth, lean, height nudge, scale.
 - State serialized to compact JSON → base64url in URL hash (`#b=...`).
 - Garden in localStorage. Sound synthesized with Web Audio (no audio assets).
 - ~12 flower types, ~6 wraps, ribbon colours, 3 handwriting fonts (Google Fonts with fallbacks).

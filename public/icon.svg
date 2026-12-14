@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".85" r=".9"><stop offset="0" stop-color="#4a2a50"/><stop offset=".55" stop-color="#12102c"/><stop offset="1" stop-color="#05060f"/></radialGradient>
+    <radialGradient id="p" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffd6dd"/><stop offset="1" stop-color="#d9607a"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g fill="#fff"><circle cx="96" cy="110" r="3"/><circle cx="410" cy="90" r="4"/><circle cx="380" cy="190" r="2.5"/><circle cx="140" cy="210" r="2"/><circle cx="300" cy="70" r="2.5"/></g>
+  <path d="M330 120 L 430 60" stroke="#fff3e0" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+  <path d="M256 300 L 256 440" stroke="#6f9a5a" stroke-width="10" stroke-linecap="round"/>
+  <path d="M170 300 Q 256 360 342 300 L 290 450 Q 256 466 222 450 Z" fill="#26305a"/>
+  <g transform="translate(256 250)">
+    <g fill="url(#p)">
+      <ellipse rx="44" ry="70" transform="rotate(0) translate(0 -42)"/>
+      <ellipse rx="44" ry="70" transform="rotate(72) translate(0 -42)"/>
+      <ellipse rx="44" ry="70" transform="rotate(144) translate(0 -42)"/>
+      <ellipse rx="44" ry="70" transform="rotate(216) translate(0 -42)"/>
+      <ellipse rx="44" ry="70" transform="rotate(288) translate(0 -42)"/>
+    </g>
+    <circle r="30" fill="#b83a56"/>
+    <path d="M-14 4 C -14 -16 14 -18 14 0 C 14 12 -2 14 -4 2" fill="none" stroke="#ffd0d8" stroke-width="5" stroke-linecap="round"/>
+  </g>
+</svg>

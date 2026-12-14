@@ -12,15 +12,19 @@ export const MAX_STEMS = 24;
 export const MAX_NOTE = 280;
 export const MAX_NAME = 32;
 
-/** Stage geometry (SVG viewBox units) shared by renderer and state. */
-export const STAGE = { w: 360, h: 520, bindX: 180, bindY: 360, minX: 40, maxX: 320, minY: 50, maxY: 262 };
-
+/**
+ * A stem in 3D, relative to the binding point where the ribbon ties:
+ *  a = azimuth around the bouquet (degrees, 0..359)
+ *  t = how far it leans out from the centre (0 = upright centre, 1 = outer edge)
+ *  h = height nudge (-1..1)
+ *  s = head scale (0.6..1.5)
+ */
 export interface Stem {
-  f: string; // flower id
-  x: number; // head x
-  y: number; // head y
-  r: number; // head tilt, degrees
-  s: number; // scale, 0.6..1.4
+  f: string;
+  a: number;
+  t: number;
+  h: number;
+  s: number;
 }
 
 export interface Bouquet {
@@ -44,29 +48,29 @@ const round = (n: number, d = 0) => { const k = 10 ** d; return Math.round(n * k
 export function clampStem(s: Stem): Stem {
   return {
     f: s.f,
-    x: round(clamp(s.x, STAGE.minX, STAGE.maxX)),
-    y: round(clamp(s.y, STAGE.minY, STAGE.maxY)),
-    r: round(clamp(s.r, -60, 60)),
-    s: round(clamp(s.s, 0.6, 1.4), 2),
+    a: round((((s.a % 360) + 360) % 360)),
+    t: round(clamp(s.t, 0, 1), 2),
+    h: round(clamp(s.h, -1, 1), 2),
+    s: round(clamp(s.s, 0.6, 1.5), 2),
   };
 }
 
-/** Golden-angle dome placement so new stems fan out naturally. */
-export function placeFor(index: number): { x: number; y: number; r: number } {
-  const golden = 2.39996;
-  const radius = 22 * Math.sqrt(index + 0.5);
-  const a = index * golden;
-  const x = STAGE.bindX + Math.cos(a) * radius * 1.25;
-  const y = 175 + Math.sin(a) * radius * 0.8 + index * 0.8;
-  return { x, y, r: (x - STAGE.bindX) * 0.18 };
+/** Phyllotaxis placement: each new stem lands in the next natural gap of the dome. */
+export function placeFor(index: number): { a: number; t: number } {
+  return { a: (index * 137.508) % 360, t: Math.min(1, 0.21 * Math.sqrt(index + 0.15)) };
 }
 
 export function addStem(b: Bouquet, f: string): Bouquet | null {
   if (b.stems.length >= MAX_STEMS) return null;
   const p = placeFor(b.stems.length);
   const jitter = ((b.stems.length * 37) % 11) / 100;
-  const stem = clampStem({ f, x: p.x, y: p.y, r: p.r, s: 0.95 + jitter });
+  const stem = clampStem({ f, a: p.a, t: p.t, h: 0, s: 0.95 + jitter });
   return { ...b, stems: [...b.stems, stem] };
+}
+
+/** Re-flow every stem into the natural dome order (keeps flower types and sizes). */
+export function rearrange(b: Bouquet): Bouquet {
+  return { ...b, stems: b.stems.map((st, i) => clampStem({ ...st, ...placeFor(i), h: 0 })) };
 }
 
 // ---------- encoding ----------
@@ -88,7 +92,7 @@ function fromBase64Url(s: string): string {
 export function encode(b: Bouquet): string {
   const compact = {
     v: 1,
-    s: b.stems.map(st => [st.f, st.x, st.y, st.r, st.s]),
+    s: b.stems.map(st => [st.f, st.a, st.t, st.h, st.s]),
     w: b.wrap, r: b.ribbon, n: b.note, f: b.font, t: b.to, m: b.from,
   };
   return toBase64Url(JSON.stringify(compact));
@@ -106,7 +110,7 @@ export function decode(s: string): Bouquet | null {
   const stems: Stem[] = [];
   for (const it of raw.s) {
     if (!Array.isArray(it) || !(FLOWER_IDS as readonly string[]).includes(it[0])) continue;
-    stems.push(clampStem({ f: it[0], x: num(it[1]), y: num(it[2]), r: num(it[3]), s: num(it[4]) || 1 }));
+    stems.push(clampStem({ f: it[0], a: num(it[1]), t: num(it[2]), h: num(it[3]), s: num(it[4]) || 1 }));
     if (stems.length >= MAX_STEMS) break;
   }
   const d = emptyBouquet();

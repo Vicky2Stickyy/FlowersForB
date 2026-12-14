@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Note:** after the first look the visuals were rebuilt in 3D (Three.js, starry night). Tasks 2–4 below describe the original SVG version; see the spec for the current decisions.
+
 **Goal:** Installable ambient PWA to compose, wrap, card and share bouquets via link.
 **Architecture:** Static Vite + TS app. Pure state module (types, encode/decode) under test; SVG renderers for flowers/wraps; screen controller in `app.ts`; ambient canvas + Web Audio.
 **Tech Stack:** Vite, TypeScript, Vitest, SVG, Web Audio, localStorage.
