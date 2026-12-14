@@ -18,24 +18,23 @@ function skyDome(): THREE.Mesh {
       float fbm(vec3 p){ float v=0.0, a=0.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=0.5; } return v; }
       void main(){
         vec3 d = normalize(vDir);
-        float h = d.y + 0.16;
+        float h = abs(d.y);  // mirrored: the night wraps all the way round
         vec3 zenith = vec3(0.0008,0.0012,0.006);
         vec3 mid    = vec3(0.003,0.004,0.016);
         vec3 horiz  = vec3(0.03,0.014,0.045);
         vec3 warm   = vec3(0.11,0.035,0.05);
         vec3 col = mix(horiz, mid, smoothstep(-0.02, 0.25, h));
         col = mix(col, zenith, smoothstep(0.25, 0.9, h));
-        col = mix(col, warm, (1.0 - smoothstep(-0.05, 0.12, h)) * 0.55 * smoothstep(-0.3, -0.02, h));
+        col = mix(col, warm, (1.0 - smoothstep(0.0, 0.14, h)) * 0.4);
         // milky way band along a tilted great circle
         vec3 n = normalize(vec3(0.55, 0.35, 0.76));
         float band = exp(-pow(dot(d, n) * 3.2, 2.0));
         float cloud = fbm(d * 4.0 + vec3(0.0, 0.0, uTime * 0.003));
         float dust = fbm(d * 9.0 + 3.0);
         vec3 mw = mix(vec3(0.03,0.025,0.08), vec3(0.11,0.08,0.14), cloud) * band * smoothstep(0.35, 0.8, cloud) * (0.6 + 0.6*dust);
-        col += mw * 0.55 * smoothstep(-0.05, 0.2, h);
+        col += mw * 0.55;
         // soft nebula glow
-        col += vec3(0.06,0.012,0.05) * pow(fbm(d*2.0+7.0),3.0) * 0.5 * smoothstep(0.0,0.4,h);
-        col *= mix(0.12, 1.0, smoothstep(-0.32, -0.04, h));
+        col += vec3(0.06,0.012,0.05) * pow(fbm(d*2.0+7.0),3.0) * 0.5;
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -43,7 +42,7 @@ function skyDome(): THREE.Mesh {
 }
 
 function starField(): THREE.Points {
-  const N = 9000;
+  const N = 15000;
   const pos = new Float32Array(N * 3), size = new Float32Array(N), phase = new Float32Array(N), col = new Float32Array(N * 3);
   const n = new THREE.Vector3(0.55, 0.35, 0.76).normalize();
   const tmp = new THREE.Vector3();
@@ -51,7 +50,7 @@ function starField(): THREE.Points {
   for (let i = 0; i < N; i++) {
     // half the stars crowd towards the milky-way band
     for (let tries = 0; tries < 8; tries++) {
-      tmp.set(rand(-1, 1), rand(-0.35, 1), rand(-1, 1)).normalize();
+      tmp.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize();
       if (i % 2 === 0 || Math.abs(tmp.dot(n)) < 0.18) break;
     }
     pos.set([tmp.x * 85, tmp.y * 85, tmp.z * 85], i * 3);
@@ -129,7 +128,7 @@ class ShootingStars {
     const t = this.trails.find(x => !x.active);
     if (!t) return;
     const az = rand(0, Math.PI * 2);
-    const el = rand(0.35, 1.0);
+    const el = rand(-0.9, 1.0);
     t.head.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).multiplyScalar(80);
     // travel roughly tangentially and downward
     const tangent = new THREE.Vector3(-Math.sin(az), 0, Math.cos(az)).multiplyScalar(Math.random() < 0.5 ? 1 : -1);
@@ -165,11 +164,11 @@ class ShootingStars {
 
 /** Fireflies / glowing motes drifting around the bouquet for depth. */
 function fireflies(): THREE.Points {
-  const N = 70;
+  const N = 110;
   const pos = new Float32Array(N * 3), seed = new Float32Array(N);
   for (let i = 0; i < N; i++) {
     const r = rand(1.6, 7), a = rand(0, Math.PI * 2);
-    pos.set([Math.cos(a) * r, rand(-1.6, 2.6), Math.sin(a) * r], i * 3);
+    pos.set([Math.cos(a) * r, rand(-3.2, 3.2), Math.sin(a) * r], i * 3);
     seed[i] = Math.random() * 100;
   }
   const g = new THREE.BufferGeometry();
@@ -211,33 +210,11 @@ function mist(tex: THREE.Texture): THREE.Group {
   for (let i = 0; i < 9; i++) {
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: i % 2 ? '#8f7bb8' : '#c4a0c0', transparent: true, opacity: rand(0.05, 0.11), depthWrite: false }));
     const r = rand(5, 16), a = rand(0, Math.PI * 2);
-    m.position.set(Math.cos(a) * r, rand(-2.2, -1.2), Math.sin(a) * r);
+    m.position.set(Math.cos(a) * r, rand(-6, 5), Math.sin(a) * r);
     m.scale.set(rand(8, 14), rand(2.2, 3.5), 1);
     m.userData.speed = rand(0.01, 0.03) * (Math.random() < 0.5 ? -1 : 1);
     m.userData.a = a; m.userData.r = r;
     grp.add(m);
-  }
-  return grp;
-}
-
-function hills(): THREE.Group {
-  const grp = new THREE.Group();
-  const layers = [{ r: 40, h: 3.2, c: '#07061a', seed: 1 }, { r: 60, h: 5.5, c: '#040412', seed: 4 }];
-  for (const L of layers) {
-    const seg = 160;
-    const pos: number[] = [];
-    for (let i = 0; i <= seg; i++) {
-      const a = (i / seg) * Math.PI * 2;
-      const hh = L.h * (0.45 + 0.3 * Math.sin(a * 3 + L.seed) + 0.18 * Math.sin(a * 7 + L.seed * 2) + 0.07 * Math.sin(a * 17));
-      const x = Math.cos(a) * L.r, z = Math.sin(a) * L.r;
-      pos.push(x, -40, z, x, -8.5 + hh, z);
-    }
-    const idx: number[] = [];
-    for (let i = 0; i < seg; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx);
-    grp.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: L.c, side: THREE.DoubleSide, fog: true })));
   }
   return grp;
 }
@@ -253,7 +230,7 @@ export class NightSky {
 
   constructor() {
     this.mist = mist(this.glowTexture);
-    this.group.add(this.dome, this.stars, this.shooting.group, hills(), this.mist, this.flies);
+    this.group.add(this.dome, this.stars, this.shooting.group, this.mist, this.flies);
   }
 
   burst(): void { for (let i = 0; i < 3; i++) setTimeout(() => this.shooting.launch(), i * 380); }
