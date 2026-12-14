@@ -4,6 +4,7 @@ import { FLOWER_INFO, WRAP_INFO, RIBBON_INFO, FONTS, esc } from './catalog';
 import { saveToGarden, listGarden, removeFromGarden } from './garden';
 import { chime, flourish, setMusic, musicWanted } from './sound';
 import { Stage, renderFlowerIcons } from './three/scene';
+import { shorten, lengthen } from './shortlink';
 
 type Step = 'flowers' | 'wrap' | 'card' | 'send';
 
@@ -49,7 +50,24 @@ function commit(next: Bouquet, remember = true) {
   saveDraft();
 }
 
-const shareUrl = (bq: Bouquet) => `${location.origin}${location.pathname}#b=${encode(bq)}`;
+const baseUrl = () => `${location.origin}${location.pathname}`;
+
+// Short links are prepared ahead of the tap, because phones only allow the share
+// sheet straight after a tap (not after waiting on the network).
+let link: { code: string; url: string } | null = null;
+let linkPending: { code: string; p: Promise<string> } | null = null;
+function prepareLink(): Promise<string> {
+  const code = encode(b);
+  if (link?.code === code) return Promise.resolve(link.url);
+  if (linkPending?.code === code) return linkPending.p;
+  const p = shorten(code).then(id => {
+    const url = id ? `${baseUrl()}#s=${id}` : `${baseUrl()}#b=${code}`;
+    if (encode(b) === code) link = { code, url };
+    return url;
+  });
+  linkPending = { code, p };
+  return p;
+}
 
 function sample(): Bouquet {
   let s = emptyBouquet();
@@ -276,13 +294,15 @@ function renderSheet() {
       <div class="sheet-head"><span class="title">Send it into the night</span></div>
       <div class="send">
         <p>${ready ? `They'll open a link and watch it bloom${b.to ? ` — just for ${esc(b.to)}` : ''}.` : 'Add a few flowers first.'}</p>
-        <button class="btn btn-primary" data-act="share" ${ready ? '' : 'disabled'}>Share the link</button>
+        <button class="btn btn-primary" data-act="share" disabled>${ready ? 'Preparing your link…' : 'Share the link'}</button>
         <div class="send-row">
           <button class="btn btn-ghost" data-act="preview" ${ready ? '' : 'disabled'}>Watch it unwrap</button>
           <button class="btn btn-ghost" data-act="save" ${ready ? '' : 'disabled'}>Save to garden</button>
         </div>
       </div>`;
-    sheet.querySelector('[data-act="share"]')!.addEventListener('click', share);
+    const shareBtn = sheet.querySelector<HTMLButtonElement>('[data-act="share"]')!;
+    shareBtn.addEventListener('click', share);
+    if (ready) prepareLink().then(() => { shareBtn.disabled = false; shareBtn.textContent = 'Share the link'; });
     sheet.querySelector('[data-act="preview"]')!.addEventListener('click', () => go(`#b=${encode(b)}&p=1`));
     sheet.querySelector('[data-act="save"]')!.addEventListener('click', () => {
       const e = saveToGarden(b, gardenId, stage.snapshot());
@@ -293,7 +313,7 @@ function renderSheet() {
 }
 
 async function share() {
-  const url = shareUrl(b);
+  const url = link?.code === encode(b) ? link.url : await prepareLink();
   const text = b.to ? `I made you a bouquet, ${b.to}` : 'I made you a bouquet';
   if (navigator.share) {
     try { await navigator.share({ title: 'Flowers for you', text, url }); return; }
@@ -420,7 +440,17 @@ function renderGift(code: string, flags: URLSearchParams) {
 function route() {
   dockObserver?.disconnect();
   const h = location.hash;
-  if (h.startsWith('#b=')) {
+  if (h.startsWith('#s=')) {
+    const id = h.slice(3);
+    document.body.className = 'gift-mode';
+    stage.setBouquetVisible(false);
+    observeDock(null);
+    app.innerHTML = `<section class="screen gift"><div class="intro"><div class="kicker">one moment</div><div class="sub">gathering your flowers…</div></div></section>`;
+    lengthen(id).then(code => {
+      if (location.hash !== h) return; // they moved on while it loaded
+      renderGift(code ?? '', new URLSearchParams());
+    });
+  } else if (h.startsWith('#b=')) {
     const [code, ...rest] = h.slice(3).split('&');
     renderGift(code, new URLSearchParams(rest.join('&')));
   } else if (h === '#make') { if (!b.stems.length && !gardenId) loadDraft(); renderCompose(); }
