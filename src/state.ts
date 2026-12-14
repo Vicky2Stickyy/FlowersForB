@@ -13,7 +13,7 @@ export const MAX_NOTE = 280;
 export const MAX_NAME = 32;
 
 /** Stage geometry (SVG viewBox units) shared by renderer and state. */
-export const STAGE = { w: 360, h: 520, bindX: 180, bindY: 360, minX: 40, maxX: 320, minY: 50, maxY: 300 };
+export const STAGE = { w: 360, h: 520, bindX: 180, bindY: 360, minX: 40, maxX: 320, minY: 50, maxY: 262 };
 
 export interface Stem {
   f: string; // flower id
